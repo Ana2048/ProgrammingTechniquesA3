@@ -1,0 +1,10 @@
+===== CHITANȚĂ =====
+Comanda #1
+
+Client: Ana Pastin
+Produs: Chitara acustica
+Cantitate: 20
+Preț unitar: 600.0 RON
+---------------------------
+TOTAL: 12000.00 RON
+===========================

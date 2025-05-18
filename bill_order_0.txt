@@ -1,0 +1,10 @@
+===== CHITANȚĂ =====
+Comanda #0
+
+Client: Ana Pastin
+Produs: Pian
+Cantitate: 300
+Preț unitar: 500.0 RON
+---------------------------
+TOTAL: 150000.00 RON
+===========================
