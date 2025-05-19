@@ -122,15 +122,8 @@ public class ClientController {
                     return;
                 }
 
-                String[] columns = {"ID", "Name", "Surname", "Email", "Address", "Age"};
-                Object[][] data = clients.stream()
-                        .map(c -> new Object[]{
-                                c.getId(), c.getName(), c.getSurname(),
-                                c.getEmail(), c.getAddress(), c.getAge()
-                        })
-                        .toArray(Object[][]::new);
+                TableUtils.setTableFromList(view.getClientTable(), clients);
 
-                view.setTableData(data, columns);
             }
         });
 

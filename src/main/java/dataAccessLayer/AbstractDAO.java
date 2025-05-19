@@ -140,7 +140,7 @@ public class AbstractDAO<T> {
     }
     /**
      * Updates an existing entity in the database.
-     * @param t
+     * @param
      */
 
     public void update(T t) {
@@ -204,7 +204,7 @@ public class AbstractDAO<T> {
 
     private String getTableName() {
         if (type.getSimpleName().equals("Order")) {
-            return "OrderTable"; // ← aici setezi corect numele real
+            return "OrderTable";
         }
         return type.getSimpleName();
     }
