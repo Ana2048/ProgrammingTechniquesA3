@@ -1,0 +1,40 @@
+-- Creeaza baza de date
+CREATE DATABASE IF NOT EXISTS warehouse;
+USE warehouse;
+
+-- Tabelul Client
+CREATE TABLE IF NOT EXISTS Client (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    surname VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    address VARCHAR(255),
+    age INT CHECK (age >= 0)
+);
+
+-- Tabelul Product
+CREATE TABLE IF NOT EXISTS Product (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    stock INT NOT NULL CHECK (stock >= 0),
+    price DOUBLE NOT NULL CHECK (price >= 0)
+);
+
+-- Tabelul OrderTable (nu folosim cuvantul rezervat ORDER)
+CREATE TABLE IF NOT EXISTS OrderTable (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    clientId INT NOT NULL,
+    productId INT NOT NULL,
+    quantity INT NOT NULL CHECK (quantity > 0),
+    FOREIGN KEY (clientId) REFERENCES Client(id),
+    FOREIGN KEY (productId) REFERENCES Product(id)
+);
+
+-- Tabelul Log (pentru facturi)
+CREATE TABLE IF NOT EXISTS Log (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    clientName VARCHAR(200),
+    productName VARCHAR(200),
+    quantity INT,
+    totalPrice DOUBLE
+);
