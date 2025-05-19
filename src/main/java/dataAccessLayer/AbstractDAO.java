@@ -5,14 +5,8 @@ import java.beans.PropertyDescriptor;
 import java.lang.reflect.*;
 import java.sql.*;
 import java.util.*;
+import java.util.stream.*;
 import model.*;
-
-/**
- * AbstractDAO is a generic class that provides basic CRUD operations for any entity type.
- * It uses reflection to dynamically create SQL queries and map results to Java objects.
- *
- * @param <T> the type of the entity
- */
 
 public class AbstractDAO<T> {
     private final Class<T> type;
@@ -22,23 +16,11 @@ public class AbstractDAO<T> {
         this.type = (Class<T>) ((ParameterizedType) getClass()
                 .getGenericSuperclass()).getActualTypeArguments()[0];
     }
-    /**
-     * Creates a SQL SELECT query based on the provided field name.
-     *
-     * @param field the field name to filter by
-     * @return the SQL SELECT query string
-     */
 
     private String createSelectQuery(String field) {
         return "SELECT * FROM " + getTableName() + " WHERE " + field + " = ?";
     }
 
-    /**
-     * Finds an entity by its ID.
-     *
-     * @param id the ID of the entity
-     * @return the entity if found, null otherwise
-     */
     public T findById(int id) {
         Connection connection = null;
         PreparedStatement statement = null;
@@ -68,10 +50,6 @@ public class AbstractDAO<T> {
         return instance;
     }
 
-    /**
-     * Finds all entities of the specified type.
-     * @return
-     */
     public List<T> findAll() {
         Connection connection = null;
         PreparedStatement statement = null;
@@ -96,10 +74,6 @@ public class AbstractDAO<T> {
         return list;
     }
 
-    /**
-     * Inserts a new entity into the database.
-     * @param t
-     */
     public void insert(T t) {
         Connection connection = null;
         PreparedStatement statement = null;
@@ -108,22 +82,16 @@ public class AbstractDAO<T> {
             connection = ConnectionFactory.getConnection();
             Field[] fields = type.getDeclaredFields();
 
-            StringBuilder query = new StringBuilder("INSERT INTO ");
-            query.append(getTableName()).append(" (");
+            String fieldNames = Arrays.stream(fields, 1, fields.length)
+                    .map(Field::getName)
+                    .collect(Collectors.joining(", "));
 
-            for (int i = 1; i < fields.length; i++) {
-                query.append(fields[i].getName());
-                if (i < fields.length - 1) query.append(", ");
-            }
+            String placeholders = IntStream.range(1, fields.length)
+                    .mapToObj(i -> "?")
+                    .collect(Collectors.joining(", "));
 
-            query.append(") VALUES (");
-            for (int i = 1; i < fields.length; i++) {
-                query.append("?");
-                if (i < fields.length - 1) query.append(", ");
-            }
-            query.append(")");
-
-            statement = connection.prepareStatement(query.toString());
+            String query = String.format("INSERT INTO %s (%s) VALUES (%s)", getTableName(), fieldNames, placeholders);
+            statement = connection.prepareStatement(query);
 
             for (int i = 1; i < fields.length; i++) {
                 fields[i].setAccessible(true);
@@ -138,10 +106,6 @@ public class AbstractDAO<T> {
             ConnectionFactory.close(connection);
         }
     }
-    /**
-     * Updates an existing entity in the database.
-     * @param
-     */
 
     public void update(T t) {
         Connection connection = null;
@@ -151,17 +115,12 @@ public class AbstractDAO<T> {
             connection = ConnectionFactory.getConnection();
             Field[] fields = type.getDeclaredFields();
 
-            StringBuilder query = new StringBuilder("UPDATE ");
-            query.append(getTableName()).append(" SET ");
+            String setClause = Arrays.stream(fields, 1, fields.length)
+                    .map(f -> f.getName() + " = ?")
+                    .collect(Collectors.joining(", "));
 
-            for (int i = 1; i < fields.length; i++) {
-                query.append(fields[i].getName()).append(" = ?");
-                if (i < fields.length - 1) query.append(", ");
-            }
-
-            query.append(" WHERE id = ?");
-
-            statement = connection.prepareStatement(query.toString());
+            String query = String.format("UPDATE %s SET %s WHERE id = ?", getTableName(), setClause);
+            statement = connection.prepareStatement(query);
 
             for (int i = 1; i < fields.length; i++) {
                 fields[i].setAccessible(true);
@@ -180,10 +139,6 @@ public class AbstractDAO<T> {
         }
     }
 
-    /**
-     * Deletes an entity from the database by its ID.
-     * @param id
-     */
     public void delete(int id) {
         Connection connection = null;
         PreparedStatement statement = null;
@@ -209,38 +164,31 @@ public class AbstractDAO<T> {
         return type.getSimpleName();
     }
 
-    /**
-     * Creates a list of objects from the ResultSet.
-     *
-     * @param resultSet the ResultSet to process
-     * @return a list of objects of type T
-     */
     private List<T> createObjects(ResultSet resultSet)
             throws SQLException, InstantiationException, IllegalAccessException, InvocationTargetException, IntrospectionException {
         List<T> list = new ArrayList<>();
         Constructor<T>[] constructors = (Constructor<T>[]) type.getDeclaredConstructors();
-        Constructor<T> constructor = null;
 
-        for (Constructor<T> c : constructors) {
-            if (c.getParameterCount() == 0) {
-                constructor = c;
-                break;
-            }
-        }
-
-        if (constructor == null)
-            throw new RuntimeException("No no-arg constructor found for " + type.getName());
+        Constructor<T> constructor = Arrays.stream(constructors)
+                .filter(c -> c.getParameterCount() == 0)
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("No no-arg constructor found for " + type.getName()));
 
         while (resultSet.next()) {
             T instance = constructor.newInstance();
-            for (Field field : type.getDeclaredFields()) {
-                String fieldName = field.getName();
-                Object value = resultSet.getObject(fieldName);
 
-                PropertyDescriptor pd = new PropertyDescriptor(fieldName, type);
-                Method setter = pd.getWriteMethod();
-                setter.invoke(instance, value);
-            }
+            Arrays.stream(type.getDeclaredFields()).forEach(field -> {
+                try {
+                    String fieldName = field.getName();
+                    Object value = resultSet.getObject(fieldName);
+                    PropertyDescriptor pd = new PropertyDescriptor(fieldName, type);
+                    Method setter = pd.getWriteMethod();
+                    setter.invoke(instance, value);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            });
+
             list.add(instance);
         }
 

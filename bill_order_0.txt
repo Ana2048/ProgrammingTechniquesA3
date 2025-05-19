@@ -1,10 +1,10 @@
 ===== CHITANȚĂ =====
 Comanda #0
 
-Client: Ana Pastin
-Produs: Pian
-Cantitate: 300
-Preț unitar: 500.0 RON
+Client: Ion Popescu
+Produs: mere
+Cantitate: 60
+Preț unitar: 3.0 RON
 ---------------------------
-TOTAL: 150000.00 RON
+TOTAL: 180.00 RON
 ===========================

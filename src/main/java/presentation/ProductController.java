@@ -122,14 +122,7 @@ public class ProductController {
                     return;
                 }
 
-                String[] columns = {"ID", "Name", "Stock", "Price"};
-                Object[][] data = products.stream()
-                        .map(p -> new Object[]{
-                                p.getId(), p.getName(), p.getStock(), p.getPrice()
-                        })
-                        .toArray(Object[][]::new);
-
-                view.setTableData(data, columns);
+              TableUtils.setTableFromList(view.getProductTable(),products);
             }
         });
 
